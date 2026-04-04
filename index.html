@@ -2,324 +2,493 @@
 <html lang="az">
 <head>
     <meta charset="UTF-8">
-    <title>City Zombie Survival - Choice Edition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🐍 Qəzəbli İlan Oyunu</title>
     <style>
-        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #87ceeb; }
-        #ui { position: absolute; top: 20px; left: 20px; color: white; text-shadow: 2px 2px black; z-index: 10; pointer-events: none; }
-        .bar-container { width: 200px; height: 15px; background: #440000; border: 2px solid white; margin-top: 5px; }
-        #hp-bar { width: 100%; height: 100%; background: #ff0000; }
-        #crosshair { position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; border: 2px solid #0f0; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; }
-        #overlay { 
-            position: absolute; width: 100%; height: 100%; 
-            background: rgba(0,0,0,0.8); 
-            display: flex; flex-direction: column; justify-content: center; 
-            align-items: center; color: white; z-index: 20; text-align: center; 
+        * {
+            user-select: none;
+            touch-action: manipulation;
         }
-        #pause-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #fffb00; font-size: 60px; font-weight: bold; display: none; z-index: 30; text-shadow: 0 0 20px #000; }
-        
-        /* Seçim Düyməsi üçün Stillər */
-        .option-container {
-            margin-top: 20px;
-            background: rgba(255,255,255,0.1);
-            padding: 15px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            border: 1px solid #555;
-        }
-        .option-container:hover { background: rgba(255,255,255,0.2); }
-        input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
 
-        button { 
-            padding: 15px 35px; font-size: 22px; cursor: pointer; background: #ff0000; 
-            color: white; border: none; border-radius: 8px; font-weight: bold; margin-top: 25px;
-            box-shadow: 0 4px #990000;
+        body {
+            background: #0a2f2a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
         }
-        button:hover { background: #cc0000; transform: translateY(-2px); }
-        .stat { font-size: 18px; margin-bottom: 5px; }
+
+        .game-container {
+            background: #1e3a2f;
+            padding: 20px;
+            border-radius: 40px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.4);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 20px;
+            box-shadow: 0 0 0 4px #c9a87b, 0 10px 25px black;
+            background-color: #2b4b3c;
+        }
+
+        .info-panel {
+            text-align: center;
+            margin-top: 15px;
+            color: #f9e0a8;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #1e3a2f;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .score-box {
+            background: #2c2e3a;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 1.3rem;
+        }
+
+        .touch-controls {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .touch-btn {
+            background: #ffde9c;
+            border: none;
+            font-size: 3rem;
+            padding: 12px 0;
+            border-radius: 60px;
+            box-shadow: 0 8px 0 #121212;
+            cursor: pointer;
+            transition: 0.07s linear;
+            touch-action: manipulation;
+            width: 80px;
+            font-weight: bold;
+        }
+
+        .touch-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 3px 0 #121212;
+        }
+
+        @media (max-width: 700px) {
+            .touch-btn {
+                font-size: 2.5rem;
+                width: 65px;
+                padding: 10px 0;
+            }
+            .game-container {
+                padding: 12px;
+            }
+        }
+
+        button.reset-btn {
+            background: #ffb347;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 6px 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 3px 0 #7a4316;
+            transition: 0.05s linear;
+        }
+
+        button.reset-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #7a4316;
+        }
+
+        .status-text {
+            background: #2c2e3a;
+            padding: 6px 18px;
+            border-radius: 30px;
+        }
     </style>
 </head>
 <body>
-
-    <div id="ui">
-        <div class="stat">MİSSİYA: <span id="mission-text" style="color: #0f0;">1 (ŞƏHƏR)</span></div>
-        <div class="stat">ÖLDÜRÜLƏN: <span id="kill-count">0</span> / 50</div>
-        <div class="stat">CAN: <span id="hp-text">100</span>%</div>
-        <div class="bar-container"><div id="hp-bar"></div></div>
-        <div style="font-size: 13px; margin-top: 8px; color: #aaa;">PAUSE: 'P' | MANUAL/AUTO MODE</div>
+<div>
+    <div class="game-container">
+        <canvas id="snakeCanvas" width="500" height="500"></canvas>
+        <div class="info-panel">
+            <div class="score-box">🍎 Xal: <span id="scoreValue">0</span></div>
+            <button class="reset-btn" id="resetBtn">⟳ YENİ OYUN</button>
+            <div class="status-text" id="statusText">▶ Oyun davam edir</div>
+        </div>
+        <!-- Telefon üçün emoji düymələr -->
+        <div class="touch-controls">
+            <button class="touch-btn" id="btnUp">⬆️</button>
+            <button class="touch-btn" id="btnLeft">⬅️</button>
+            <button class="touch-btn" id="btnDown">⬇️</button>
+            <button class="touch-btn" id="btnRight">➡️</button>
+        </div>
     </div>
+</div>
 
-    <div id="pause-text">PAUSE</div>
-
-    <div id="overlay">
-        <h1 id="main-title">ZOMBİ ŞƏHƏRİ</h1>
-        <p id="sub-text">Oyun rejimini seç və başla</p>
+<script>
+    (function(){
+        // ---------- Oyun parametrləri ----------
+        const BOARD_SIZE = 20;      // 20x20 lövhə
+        const CELL_SIZE = 25;       // 500/20 = 25px
+        const TICK_INTERVAL_MS = 150; // hərəkət sürəti (ms)
         
-        <label class="option-container">
-            <input type="checkbox" id="auto-shoot-check">
-            <span>Avtomatik Atəş (Auto-Shoot)</span>
-        </label>
-
-        <button id="start-btn">OYUNA BAŞLA</button>
-    </div>
-    
-    <div id="crosshair"></div>
-
-    <script type="importmap">
-        { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
-    </script>
-
-    <script type="module">
-        import * as THREE from 'three';
-
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87ceeb);
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        document.body.appendChild(renderer.domElement);
-
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-        scene.add(ambientLight);
-        const sun = new THREE.DirectionalLight(0xffffff, 1.2);
-        sun.position.set(50, 100, 50);
-        scene.add(sun);
-
-        const buildings = [];
-        function createCity() {
-            const buildingGeo = new THREE.BoxGeometry(1, 1, 1);
-            const canvas = document.createElement('canvas');
-            canvas.width = 64; canvas.height = 64;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0,0,64,64);
-            ctx.strokeStyle = '#44aaff'; ctx.lineWidth = 6; ctx.strokeRect(8,8,48,48);
-            const winTex = new THREE.CanvasTexture(canvas);
-            winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping;
-
-            for (let i = 0; i < 85; i++) {
-                const w = 8 + Math.random() * 12;
-                const h = 20 + Math.random() * 50;
-                const d = 8 + Math.random() * 12;
-                const material = new THREE.MeshStandardMaterial({ color: 0x333333, map: winTex.clone() });
-                const b = new THREE.Mesh(buildingGeo, material);
-                b.scale.set(w, h, d);
-                b.position.set((Math.random() - 0.5) * 480, h / 2, (Math.random() - 0.5) * 480);
-                b.material.map.repeat.set(w/4, h/4);
-                if (b.position.length() > 38) { scene.add(b); buildings.push(b); }
-            }
-        }
-        createCity();
-
-        const floor = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshStandardMaterial({ color: 0x111111 }));
-        floor.rotation.x = -Math.PI / 2;
-        scene.add(floor);
-
-        const player = new THREE.Group();
-        const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 1), new THREE.MeshStandardMaterial({ color: 0x00ff00 }));
-        playerBody.position.y = 1;
-        player.add(playerBody);
-
-        const weapon = new THREE.Group();
-        const gunMaterial = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: 0.8, roughness: 0.2 });
-        const gunBody = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.2, 0.6), gunMaterial);
-        gunBody.position.set(0.6, 1.7, -0.5); 
-        weapon.add(gunBody);
-        const gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 16), gunMaterial);
-        gunBarrel.rotation.x = Math.PI / 2;
-        gunBarrel.position.set(0.6, 1.75, -0.8); 
-        weapon.add(gunBarrel);
-        player.add(weapon);
-        scene.add(player);
-
-        let hp = 100, kills = 0, isPaused = true, isNight = false;
-        let yaw = 0, pitch = 0, spawnRate = 2500, autoShootEnabled = false;
-        const keys = {}, bullets = [], zombies = [];
-        const raycaster = new THREE.Raycaster();
-        const mouse = new THREE.Vector2(0, 0); 
-
-        function fireBullet() {
-            const bMesh = new THREE.Mesh(new THREE.SphereGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0xffff00 }));
-            gunBarrel.getWorldPosition(bMesh.position);
-            raycaster.setFromCamera(mouse, camera);
-            const targetPoint = new THREE.Vector3();
-            raycaster.ray.at(100, targetPoint); 
-            const direction = new THREE.Vector3().subVectors(targetPoint, bMesh.position).normalize();
-            bullets.push({ mesh: bMesh, vel: direction.multiplyScalar(4.5) });
-            scene.add(bMesh);
-        }
-
-        window.addEventListener('mousedown', (e) => {
-            if(!isPaused && e.button === 0) fireBullet();
-        });
-
-        function spawnZombie() {
-            if (isPaused || zombies.length > 38) return;
-            const type = (Math.random() > 0.6 || isNight) ? 'fast' : 'slow';
-            let z;
-            if (type === 'fast') {
-                z = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xff0000 }));
-                z.userData = { speed: isNight ? 0.23 : 0.18, damage: 0.4 };
-            } else {
-                z = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 1.2), new THREE.MeshStandardMaterial({ color: 0x660000 }));
-                z.userData = { speed: 0.09, damage: 0.85 };
-            }
-            const angle = Math.random() * Math.PI * 2;
-            const dist = 80;
-            z.position.set(player.position.x + Math.cos(angle)*dist, 1, player.position.z + Math.sin(angle)*dist);
-            zombies.push(z);
-            scene.add(z);
-        }
-
-        const startBtn = document.getElementById('start-btn');
-        const autoCheck = document.getElementById('auto-shoot-check');
-
-        startBtn.addEventListener('click', () => {
-            if(hp <= 0 || kills >= 50) location.reload();
-            autoShootEnabled = autoCheck.checked; // Seçimi yadda saxla
-            document.getElementById('overlay').style.display = 'none';
-            isPaused = false;
-            renderer.domElement.requestPointerLock();
-        });
-
-        window.addEventListener('keydown', (e) => { 
-            keys[e.key.toLowerCase()] = true; 
-            if (e.key.toLowerCase() === 'p' && hp > 0 && kills < 50) {
-                isPaused = !isPaused;
-                document.getElementById('pause-text').style.display = isPaused ? 'block' : 'none';
-                if (!isPaused) renderer.domElement.requestPointerLock();
-                else document.exitPointerLock();
-            }
-        });
-        window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+        let canvas = document.getElementById('snakeCanvas');
+        let ctx = canvas.getContext('2d');
         
-        window.addEventListener('mousemove', (e) => {
-            if (document.pointerLockElement === renderer.domElement && !isPaused) {
-                yaw -= e.movementX * 0.002;
-                pitch -= e.movementY * 0.002;
-                pitch = Math.max(-0.8, Math.min(0.6, pitch));
+        // İlan: koordinat massivi [x,y]
+        let snake = [
+            [10, 10],
+            [9, 10],
+            [8, 10],
+            [7, 10]
+        ];
+        
+        let direction = 'RIGHT';   // cari istiqamət
+        let nextDirection = 'RIGHT';
+        let food = { x: 15, y: 10 };
+        let score = 0;
+        let gameLoop = null;
+        let gameRunning = true;
+        
+        // Qarşısını almaq üçün
+        let pendingDirection = null;
+        
+        // ---------- Təsadüfi yemək yarat (ilana dəyməsin) ----------
+        function generateRandomFood() {
+            const totalCells = BOARD_SIZE * BOARD_SIZE;
+            if (snake.length >= totalCells) {
+                // Qələbə - bütün lövhəni doldurdu
+                gameOver(true);
+                return false;
             }
-        });
-
-        function endGame(victory = false) {
-            isPaused = true;
-            document.exitPointerLock();
-            document.getElementById('overlay').style.display = 'flex';
-            if(victory) {
-                document.getElementById('main-title').innerText = "QƏLƏBƏ!";
-                document.getElementById('sub-text').innerText = "Zombilər təmizləndi!";
-            } else {
-                document.getElementById('main-title').innerText = "OYUN BİTDİ!";
-                document.getElementById('sub-text').innerText = "Skor: " + kills;
+            
+            // İlanın tutduğu koordinatları Set-ə yığ
+            const snakeSet = new Set(snake.map(segment => `${segment[0]},${segment[1]}`));
+            let freeCells = [];
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                for (let j = 0; j < BOARD_SIZE; j++) {
+                    if (!snakeSet.has(`${i},${j}`)) {
+                        freeCells.push([i, j]);
+                    }
+                }
             }
-            startBtn.innerText = "YENİDƏN OYNA";
+            
+            if (freeCells.length === 0) {
+                gameOver(true);
+                return false;
+            }
+            
+            const randomIndex = Math.floor(Math.random() * freeCells.length);
+            food = { x: freeCells[randomIndex][0], y: freeCells[randomIndex][1] };
+            return true;
         }
-
-        let lastAutoFire = 0;
-        function animate(time) {
-            requestAnimationFrame(animate);
-            if (!isPaused) {
-                if (time - lastSpawn > spawnRate) { spawnZombie(); lastSpawn = time; if(spawnRate > 450) spawnRate -= 30; }
-
-                player.rotation.y = yaw;
-                weapon.rotation.x = pitch;
-
-                // --- SEÇİMLİ AVTOMATİK ATƏŞ ---
-                if (autoShootEnabled) {
-                    raycaster.setFromCamera(mouse, camera);
-                    const intersects = raycaster.intersectObjects(zombies);
-                    if (intersects.length > 0 && intersects[0].distance < 60) {
-                        if (time - lastAutoFire > 120) { 
-                            fireBullet();
-                            lastAutoFire = time;
-                        }
-                    }
+        
+        // Oyun bitdi
+        function gameOver(isWin = false) {
+            if (!gameRunning) return;
+            gameRunning = false;
+            if (gameLoop) {
+                clearInterval(gameLoop);
+                gameLoop = null;
+            }
+            if (isWin && snake.length === BOARD_SIZE * BOARD_SIZE) {
+                document.getElementById('statusText').innerHTML = '🏆 MÜKEMMƏL! BÜTÜN LÖVHƏNİ DOLDURDUNUZ! 🏆';
+            } else {
+                document.getElementById('statusText').innerHTML = '💀 OYUN BİTDİ! Yenidən başla 💀';
+            }
+            drawBoard(); // son görüntünü çək
+        }
+        
+        // Oyunu sıfırla
+        function resetGame() {
+            // Dayandır köhnə loopu
+            if (gameLoop) {
+                clearInterval(gameLoop);
+                gameLoop = null;
+            }
+            
+            // İlkin dəyərlər
+            snake = [
+                [10, 10],
+                [9, 10],
+                [8, 10],
+                [7, 10]
+            ];
+            direction = 'RIGHT';
+            nextDirection = 'RIGHT';
+            score = 0;
+            gameRunning = true;
+            document.getElementById('scoreValue').innerText = '0';
+            document.getElementById('statusText').innerHTML = '▶ Oyun davam edir';
+            
+            // Təsadüfi yemək (ilana dəyməyən)
+            const snakeSet = new Set(snake.map(s => `${s[0]},${s[1]}`));
+            let free = [];
+            for (let i=0; i<BOARD_SIZE; i++) {
+                for (let j=0; j<BOARD_SIZE; j++) {
+                    if (!snakeSet.has(`${i},${j}`)) free.push([i,j]);
                 }
-
-                const move = new THREE.Vector3();
-                if (keys.w) move.z -= 1; if (keys.s) move.z += 1;
-                if (keys.a) move.x -= 1; if (keys.d) move.x += 1;
-
-                if (move.length() > 0) {
-                    const movement = move.applyQuaternion(player.quaternion).normalize().multiplyScalar(0.26);
-                    const nextPos = player.position.clone().add(movement);
-                    let canMove = true;
-                    for (let b of buildings) {
-                        if (Math.abs(nextPos.x - b.position.x) < b.scale.x/2 + 0.8 && 
-                            Math.abs(nextPos.z - b.position.z) < b.scale.z/2 + 0.8) {
-                            canMove = false; break;
-                        }
-                    }
-                    if (canMove) player.position.copy(nextPos);
+            }
+            if (free.length) {
+                let rand = free[Math.floor(Math.random() * free.length)];
+                food = { x: rand[0], y: rand[1] };
+            } else {
+                food = { x: 5, y: 5 };
+            }
+            
+            drawBoard();
+            startLoop();
+        }
+        
+        // Hərəkət dövrü
+        function startLoop() {
+            if (gameLoop) clearInterval(gameLoop);
+            gameLoop = setInterval(() => {
+                if (!gameRunning) return;
+                updateGame();
+            }, TICK_INTERVAL_MS);
+        }
+        
+        // Əsas oyun məntiqi
+        function updateGame() {
+            if (!gameRunning) return;
+            
+            // İstiqaməti tətbiq et
+            direction = nextDirection;
+            
+            // Başın cari mövqeyi
+            let head = snake[0];
+            let newHead = [...head];
+            
+            switch(direction) {
+                case 'RIGHT': newHead[0] += 1; break;
+                case 'LEFT':  newHead[0] -= 1; break;
+                case 'UP':    newHead[1] -= 1; break;
+                case 'DOWN':  newHead[1] += 1; break;
+                default: break;
+            }
+            
+            // Yemək yoxlanışı
+            let willEat = (newHead[0] === food.x && newHead[1] === food.y);
+            
+            // Hərəkəti yerinə yetir
+            if (willEat) {
+                // Yemək yeyilir: başı əlavə et, quyruğu çıxarma
+                snake.unshift([newHead[0], newHead[1]]);
+                score++;
+                document.getElementById('scoreValue').innerText = score;
+                // Yeni yemək yarat
+                let success = generateRandomFood();
+                if (!success) {
+                    // Oyun artıq bitmiş ola bilər (bütün lövhə doludursa)
+                    if (gameRunning) drawBoard();
+                    return;
                 }
-
-                const camOff = new THREE.Vector3(1.0, 2.5, 4.5).applyQuaternion(player.quaternion);
-                camera.position.copy(player.position).add(camOff);
-                const target = new THREE.Vector3(0, 1.2 + (pitch * 8), -20).applyQuaternion(player.quaternion).add(player.position);
-                camera.lookAt(target);
-
-                for (let i = bullets.length - 1; i >= 0; i--) {
-                    bullets[i].mesh.position.add(bullets[i].vel);
-                    if (bullets[i].mesh.position.y < 0 || bullets[i].mesh.position.distanceTo(player.position) > 200) {
-                        scene.remove(bullets[i].mesh); bullets.splice(i, 1); continue;
-                    }
-                    for (let b of buildings) {
-                        if (Math.abs(bullets[i].mesh.position.x - b.position.x) < b.scale.x/2 && 
-                            Math.abs(bullets[i].mesh.position.z - b.position.z) < b.scale.z/2 &&
-                            bullets[i].mesh.position.y < b.scale.y) {
-                            scene.remove(bullets[i].mesh); bullets.splice(i, 1); break;
-                        }
-                    }
-                    if (!bullets[i]) continue;
-                    for (let zi = zombies.length - 1; zi >= 0; zi--) {
-                        if (bullets[i].mesh.position.distanceTo(zombies[zi].position) < 2.5) {
-                            scene.remove(zombies[zi]); zombies.splice(zi, 1);
-                            scene.remove(bullets[i].mesh); bullets.splice(i, 1);
-                            kills++;
-                            document.getElementById('kill-count').innerText = kills;
-                            if (kills >= 50) { endGame(true); break; }
-                            if (kills === 25 && !isNight) {
-                                isNight = true;
-                                scene.background = new THREE.Color(0x02020a);
-                                sun.intensity = 0.6; ambientLight.intensity = 0.6;
-                                document.getElementById('mission-text').innerText = "2 (GECE)";
-                                buildings.forEach(b => {
-                                    const can = document.createElement('canvas'); can.width = 64; can.height = 64;
-                                    const cx = can.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0,0,64,64);
-                                    cx.shadowBlur = 15; cx.shadowColor = "yellow"; cx.strokeStyle = '#ffff00'; cx.lineWidth = 10; cx.strokeRect(8,8,48,48);
-                                    b.material.map = new THREE.CanvasTexture(can); b.material.map.repeat.set(b.scale.x/4, b.scale.y/4); b.material.map.wrapS = b.material.map.wrapT = THREE.RepeatWrapping;
-                                    b.material.emissive = new THREE.Color(0x333300);
-                                });
-                                zombies.forEach(z => scene.remove(z)); zombies.length = 0; spawnRate = 1200;
-                            }
-                            break;
-                        }
-                    }
+            } else {
+                // Normal hərəkət: başa əlavə et, quyruqdan çıxart
+                snake.unshift([newHead[0], newHead[1]]);
+                snake.pop();
+            }
+            
+            // Çarpazlıq və divar yoxlaması
+            const headPos = snake[0];
+            
+            // Divara dəymə?
+            if (headPos[0] < 0 || headPos[0] >= BOARD_SIZE || headPos[1] < 0 || headPos[1] >= BOARD_SIZE) {
+                gameOver(false);
+                drawBoard();
+                return;
+            }
+            
+            // Öz bədəninə dəymə? (başı yoxlayarkən index 0-dan başqa)
+            for (let i = 1; i < snake.length; i++) {
+                if (snake[i][0] === headPos[0] && snake[i][1] === headPos[1]) {
+                    gameOver(false);
+                    drawBoard();
+                    return;
                 }
-
-                zombies.forEach(z => {
-                    const dir = new THREE.Vector3().subVectors(player.position, z.position);
-                    const dLen = dir.length();
-                    if (dLen > 1.0) z.position.add(dir.normalize().multiplyScalar(z.userData.speed));
-                    if (dLen < 1.05) { 
-                        hp -= z.userData.damage; 
-                        document.getElementById('hp-bar').style.width = Math.max(0, hp) + "%";
-                        document.getElementById('hp-text').innerText = Math.ceil(Math.max(0, hp));
-                        if(hp <= 0) endGame(false);
-                    }
+            }
+            
+            // Hər şey yaxşıdırsa lövhəni təzələ
+            drawBoard();
+        }
+        
+        // ---------- Lövhənin çəkilməsi (qəzəbli ilan görünüşü) ----------
+        function drawBoard() {
+            canvas.width = BOARD_SIZE * CELL_SIZE;
+            canvas.height = BOARD_SIZE * CELL_SIZE;
+            
+            // Torpaq fonu
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                for (let j = 0; j < BOARD_SIZE; j++) {
+                    ctx.fillStyle = ( (i+j) % 2 === 0 ) ? '#3a4b18' : '#1d5a8b';
+                    ctx.fillRect(i*CELL_SIZE, j*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                }
+            }
+            
+            // İlanı çək (qəzəbli - qırmızı gözlər, tünd yaşıl)
+            for (let idx = 0; idx < snake.length; idx++) {
+                const [x, y] = snake[idx];
+                const isHead = (idx === 0);
+                // Bədən rəngi
+                if (isHead) {
+                    ctx.fillStyle = '#ff0000';   // qəzəbli qırmızımtıl baş
+                } else {
+                    let gradient = ctx.createLinearGradient(x*CELL_SIZE, y*CELL_SIZE, (x+1)*CELL_SIZE, (y+1)*CELL_SIZE);
+                    gradient.addColorStop(0, '#9f6b2f');
+                    gradient.addColorStop(1, '#4f3f1f');
+                    ctx.fillStyle = gradient;
+                }
+                ctx.fillRect(x*CELL_SIZE, y*CELL_SIZE, CELL_SIZE-1, CELL_SIZE-1);
+                
+                // Başın gözləri (qəzəbli ifadə)
+                if (isHead) {
+                    ctx.fillStyle = 'white';
+                    let eyeOffset = CELL_SIZE * 0.25;
+                    let eyeSize = CELL_SIZE * 0.2;
+                    // Göz ağları
+                    ctx.beginPath();
+                    ctx.arc(x*CELL_SIZE + CELL_SIZE*0.65, y*CELL_SIZE + CELL_SIZE*0.35, eyeSize, 0, 2*Math.PI);
+                    ctx.arc(x*CELL_SIZE + CELL_SIZE*0.35, y*CELL_SIZE + CELL_SIZE*0.35, eyeSize, 0, 2*Math.PI);
+                    ctx.fill();
+                    ctx.fillStyle = '#a00';
+                    ctx.beginPath();
+                    ctx.arc(x*CELL_SIZE + CELL_SIZE*0.68, y*CELL_SIZE + CELL_SIZE*0.33, eyeSize*0.5, 0, 2*Math.PI);
+                    ctx.arc(x*CELL_SIZE + CELL_SIZE*0.38, y*CELL_SIZE + CELL_SIZE*0.33, eyeSize*0.5, 0, 2*Math.PI);
+                    ctx.fill();
+                    // Qaşlar (qəzəbli)
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#2c1e12';
+                    ctx.lineWidth = 2;
+                    ctx.moveTo(x*CELL_SIZE + CELL_SIZE*0.5, y*CELL_SIZE + CELL_SIZE*0.2);
+                    ctx.lineTo(x*CELL_SIZE + CELL_SIZE*0.7, y*CELL_SIZE + CELL_SIZE*0.1);
+                    ctx.moveTo(x*CELL_SIZE + CELL_SIZE*0.5, y*CELL_SIZE + CELL_SIZE*0.2);
+                    ctx.lineTo(x*CELL_SIZE + CELL_SIZE*0.3, y*CELL_SIZE + CELL_SIZE*0.1);
+                    ctx.stroke();
+                } else {
+                    // Bədən üzərində naxış
+                    ctx.fillStyle = '#d9534f';
+                    ctx.beginPath();
+                    ctx.arc(x*CELL_SIZE + CELL_SIZE/2, y*CELL_SIZE + CELL_SIZE/2, CELL_SIZE*0.12, 0, 2*Math.PI);
+                    ctx.fill();
+                }
+            }
+            
+            // Yemək (alma)
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(food.x*CELL_SIZE + CELL_SIZE/2, food.y*CELL_SIZE + CELL_SIZE/2, CELL_SIZE*0.35, 0, 2*Math.PI);
+            ctx.fill();
+            ctx.fillStyle = '#27ae60';
+            ctx.beginPath();
+            ctx.moveTo(food.x*CELL_SIZE + CELL_SIZE*0.7, food.y*CELL_SIZE + CELL_SIZE*0.2);
+            ctx.lineTo(food.x*CELL_SIZE + CELL_SIZE*0.85, food.y*CELL_SIZE);
+            ctx.lineTo(food.x*CELL_SIZE + CELL_SIZE*0.55, food.y*CELL_SIZE + CELL_SIZE*0.1);
+            ctx.fill();
+            
+            // Əgər oyun bitibsə, üstə yazı
+            if (!gameRunning) {
+                ctx.font = `bold ${Math.floor(CELL_SIZE * 1.4)}px "Segoe UI"`;
+                ctx.fillStyle = '#ffcc00';
+                ctx.shadowBlur = 4;
+                ctx.shadowColor = 'black';
+                ctx.fillText('☠️', canvas.width/2-30, canvas.height/2);
+                ctx.font = `bold ${Math.floor(CELL_SIZE * 0.8)}px monospace`;
+                ctx.fillStyle = 'white';
+                ctx.fillText('GAME OVER', canvas.width/2-70, canvas.height/2+30);
+                ctx.shadowBlur = 0;
+            }
+        }
+        
+        // ---------- İstiqamət dəyişdirmə (əks istiqamətə keçmə qadağan) ----------
+        function changeDirection(newDir) {
+            if (!gameRunning) return;
+            
+            const opposite = {
+                'UP': 'DOWN',
+                'DOWN': 'UP',
+                'LEFT': 'RIGHT',
+                'RIGHT': 'LEFT'
+            };
+            
+            // Cari istiqamətin əksinə keçməsin
+            if (opposite[newDir] === direction) return;
+            
+            nextDirection = newDir;
+        }
+        
+        // ---------- Klaviatura hadisələri (Kompüter) ----------
+        function handleKeyDown(e) {
+            const key = e.key;
+            e.preventDefault();
+            if (key === 'ArrowUp') changeDirection('UP');
+            else if (key === 'ArrowDown') changeDirection('DOWN');
+            else if (key === 'ArrowLeft') changeDirection('LEFT');
+            else if (key === 'ArrowRight') changeDirection('RIGHT');
+        }
+        
+        // ---------- Telefon düymələri (emoji) ----------
+        function setupTouchButtons() {
+            const btnUp = document.getElementById('btnUp');
+            const btnDown = document.getElementById('btnDown');
+            const btnLeft = document.getElementById('btnLeft');
+            const btnRight = document.getElementById('btnRight');
+            
+            btnUp.addEventListener('click', (e) => {
+                e.preventDefault();
+                changeDirection('UP');
+            });
+            btnDown.addEventListener('click', (e) => {
+                e.preventDefault();
+                changeDirection('DOWN');
+            });
+            btnLeft.addEventListener('click', (e) => {
+                e.preventDefault();
+                changeDirection('LEFT');
+            });
+            btnRight.addEventListener('click', (e) => {
+                e.preventDefault();
+                changeDirection('RIGHT');
+            });
+            
+            // Touch əməliyyatları üçün
+            const allBtns = [btnUp, btnDown, btnLeft, btnRight];
+            allBtns.forEach(btn => {
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    btn.click();
                 });
-            }
-            renderer.render(scene, camera);
+            });
         }
-        let lastSpawn = 0;
-        animate(0);
-
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
+        
+        // Yenidən başlatma düyməsi
+        const resetBtn = document.getElementById('resetBtn');
+        resetBtn.addEventListener('click', () => {
+            if (gameLoop) clearInterval(gameLoop);
+            resetGame();
         });
-    </script>
+        
+        // Başlanğıc
+        window.addEventListener('load', () => {
+            resetGame();
+            setupTouchButtons();
+            window.addEventListener('keydown', handleKeyDown);
+            drawBoard();
+        });
+    })();
+</script>
 </body>
 </html>
